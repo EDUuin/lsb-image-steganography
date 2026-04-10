@@ -1,0 +1,212 @@
+Name: Edwin Shaji Varghese
+Date: 04/12/2025
+
+Project Description:
+
+    The Steganography Project is a tool used to hide and extract secret data ,
+    inside a BMP image file using Least Significant Bit (LSB) encoding.
+
+    Encoding (embedding) a secret text or file inside a cover image.
+    Decoding (extracting) the hidden data back from the stego image.
+
+Key Features:
+
+1. Encoding Features
+
+    Hide secret file (.txt, .c, .sh) inside a .bmp image.
+    Validate input files and confirm supported formats.
+
+--->Encode:
+        Check capacity - Verify that the image can hold the full secret file before encoding.
+        Magic string Embedding – Stores a unique identifier to verify decoding.
+        File extension size - Hides the secret file extension size.
+        File Extension Encoding – Hides the secret file’s type (.txt, .c, .sh, etc.).
+        Secret file size – Embeds the exact size of the secret file.
+        Secret file data - insert data using LSB.
+        Preserve remaining BMP image bytes without corruption.
+
+2. Decoding Features
+
+    Extract hidden secret file from the encoded .bmp image.
+
+--->Decode:
+        Verify the magic string to ensure valid encoded data.
+        File extension size - Extract the secret file extension size.
+        File extension - Decode the original file extension using LSB.
+        Secret file size - Retrieve encoded file size accurately.
+        Secret data - Recover file content byte-by-byte using LSB decoding.
+        Reconstruct the original hidden file.
+
+
+Funtions
+
+    01. check_operation_type
+        Determines whether the user selected encoding or decoding based on command-line arguments.
+        Returns the corresponding operation type for the program to execute.
+
+--->ENCODE
+
+    02. read_and_validation_encode_args
+        Validates user-provided arguments such as file paths and extensions.
+        Ensures all required inputs for encoding are valid and supported.
+
+    03. open_files
+        Opens the source image, secret file, and output stego image.
+        Validates successful file opening before encoding begins.
+
+    04. get_image_size_for_bmp
+        Reads the BMP header and extracts the total image size.
+        Used to calculate how much data can be hidden in the image.
+
+    05. get_file_size
+        Determines the file size by seeking to the end and reading the position.
+        Used to know how many bytes of secret data must be encoded.
+
+    06. check_capacity
+        Checks if the cover image has enough space to store the secret file and metadata.
+        Uses total image bytes vs required encoding size to confirm eligibility.
+
+    07. copy_bmp_header
+        Copies the 54-byte BMP header from the source to the stego image unchanged.
+        Ensures the final image remains a valid BMP file.
+
+    08. encode_byte_to_lsb
+        Encodes 1 byte of data into 8 bytes of image data by modifying each LSB.
+        Used for storing characters inside the image.
+
+    09. encode_size_to_lsb
+        Encodes a 32-bit integer (size value) into 32 image bytes using LSBs.
+        Used for storing extension size and file size.
+
+    10. encode_magic_string
+        Embeds a predefined magic signature to identify stego images during decoding.
+        Helps the decoder verify that hidden data exists.
+
+    11. encode_secret_file_extn_size
+        Encodes the length of the secret file extension into the image.
+        Required so the decoder knows how many characters to read.
+
+    12. encode_secret_file_extn
+        Encodes the actual extension (.txt / .c / .sh) into the image.
+        Allows the decoder to recreate the output file with correct type.
+
+    13. encode_secret_file_size
+        Encodes the total size of the secret file in bytes.
+        Helps the decoder know how many bytes to extract later.
+
+    14. encode_data_to_image
+        Reads each byte of the secret file and encodes it into image LSBs.
+        This function performs the actual file-to-image embedding.
+
+    15. copy_remaining_img_data(FILE src, FILE dest)
+        Copies all unused image bytes after encoding is finished.
+        Keeps the rest of the image unmodified to maintain quality.
+
+    DECODE :
+
+    16. read_and_validate_decode_args
+        Validates whether the provided stego image is a .bmp file.
+        Stores the file name in the structure if validation succeeds.
+
+    17. decode_open_files
+        Opens the stego BMP image for reading.
+        Ensures the file exists and is accessible before decoding begins.
+
+    18. decode_byte_from_lsb
+        Reads 8 bytes from the image and extracts one byte by collecting each LSB.
+        Used to decode characters (magic string, extension, file data).
+
+    19. decode_size_from_lsb
+        Reads 32 bytes from the image and reconstructs a 32-bit integer from LSBs.
+        Used to decode extension size and secret file size.
+
+    20. decode_magic_string
+        Moves to the data section and extracts the encoded magic string.
+        Compares decoded value with user-entered magic string to validate file.
+
+    21. decode_file_extn_size
+        Decodes the number of characters in the secret file extension.
+        This helps determine how many bytes to decode next.
+
+    22. decode_file_extn
+        Decodes the file extension and forms the output filename.
+        Creates the output file using either user-given name or default name.
+
+    23. decode_secret_data_size
+        Decodes the size of the hidden secret file (in bytes).
+        This controls how many bytes will be extracted during decoding.
+
+    24. decode_data_from_image
+        Decodes each byte of hidden data and writes it into the output file.
+        Runs until all bytes (as per decoded size) are recovered.
+
+Applications of Steganography:
+
+    # Hiding secret messages inside images/audio/video.
+    # Protecting copyrights using digital watermarking.
+    # Secure storage of confidential data.
+    # Covert communication for military/intelligence.
+    # Secure banking/financial data transfer.
+    # Used by hackers to hide malware (negative use).
+
+Sample:
+
+./a.out -e beautiful.bmp secret.txt edwin.bmp
+
+INFO: ## Encoding Procedure Started ##
+INFO: Opening required files
+INFO: Opened beautiful.bmp
+INFO: Opened secret.txt
+INFO: Opened edwin.bmp
+INFO: Done
+INFO: Checking for secret.txt size
+INFO: Done. Not Empty
+INFO: Checking for beautiful.bmp capacity to handle secret.txt
+INFO: Done
+INFO: Copying Image Header
+INFO: Done
+INFO: Encoding Magic String Signature
+INFO: Magic String is : #*
+INFO: Done
+INFO: Encoding secret.txt File Extension Size
+INFO: Done
+INFO: Encoding secret.txt File Extension
+INFO: Secret File extention is .txt
+INFO: Done
+INFO: Encoding secret.txt File Size
+INFO: Secret File Character count is 29
+INFO: Done
+INFO: Encoding secret.txt File Data
+INFO: Done
+INFO: Copy Left Over Data
+INFO: Done
+INFO: ##  Encoding Done Successfully ##
+
+./a.out -d stego_img.bmp
+
+INFO: ## Decoding Procedure Started ##
+INFO: Opening required files
+INFO: Opened stego_img.bmp
+INFO: Done
+INFO: Decoding Magic String Signature
+Enter MAGIC_STRING : #*
+INFO: Done
+INFO: Decoding Output File Extension
+INFO: Done
+INFO: Decoded file extension is .txt
+INFO: Done
+INFO: Output File not mentioned. Creating decoded.txt as default.
+INFO: Opened decoded.txt.
+INFO: Done. Opened all required files
+INFO: Decoding decoded.txt File Size
+INFO: Size of secret file is 29
+INFO: Done
+INFO: Decoding decoded.txt File Data
+INFO: Done
+INFO: ## Decoding Done Successfully ##
+
+cat secret.txt     
+there is no secret ingredient
+
+cat decoded.txt
+there is no secret ingredient
